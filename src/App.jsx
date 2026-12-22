@@ -409,7 +409,7 @@ function App() {
             <aside className="about-activity" aria-labelledby="about-activity-heading">
               <h2 id="about-activity-heading">Činnost</h2>
               <p>
-                Společnost <strong>On Solar energy s.r.o.</strong> zajišťuje služby v oblasti
+                Společnost <strong>pwe.in-cz</strong> zajišťuje služby v oblasti
                 projektování a výstavby fotovoltaických a větrných systémů.
               </p>
             </aside>
