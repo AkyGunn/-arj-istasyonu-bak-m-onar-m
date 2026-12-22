@@ -108,9 +108,16 @@ const services = {
       },
     ],
   },
+  '/o-nas': {
+    path: '/o-nas',
+    navLabel: 'O nás',
+    pageTitle: 'O nás | Údržba a opravy nabíjecích stanic',
+    type: 'about',
+    images: [],
+  },
 }
 
-const serviceList = Object.values(services)
+const serviceTabs = [services['/'], services['/elektrik-panolari']]
 
 const normalizePath = (pathname) => {
   const cleaned = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
@@ -129,10 +136,21 @@ function App() {
   const [currentImage, setCurrentImage] = useState(0)
   const [transitionDirection, setTransitionDirection] = useState('next')
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const transitionTimerRef = useRef(null)
 
   const activeService = services[currentPath]
   const images = activeService.images
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 80)
+    }
+
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   useEffect(() => {
     const syncRouteFromHash = () => {
@@ -190,6 +208,25 @@ function App() {
     }, 560)
   }
 
+  useEffect(() => {
+    if (images.length <= 1) return
+
+    const autoSlideTimer = window.setInterval(() => {
+      setTransitionDirection('next')
+      setCurrentImage((imageIndex) => (imageIndex + 1) % images.length)
+      setIsTransitioning(true)
+      if (transitionTimerRef.current) {
+        window.clearTimeout(transitionTimerRef.current)
+      }
+      transitionTimerRef.current = window.setTimeout(() => {
+        setIsTransitioning(false)
+        transitionTimerRef.current = null
+      }, 560)
+    }, 5000)
+
+    return () => window.clearInterval(autoSlideTimer)
+  }, [currentPath, currentImage, images.length])
+
   const showPreviousImage = () => {
     changeImage('previous')
   }
@@ -198,80 +235,270 @@ function App() {
     changeImage('next')
   }
 
+  const handleBrandClick = (event) => {
+    if (isScrolled) {
+      event.preventDefault()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
+    navigateTo(event, '/')
+  }
+
   return (
     <main className="site-shell">
-      <nav className="hero-top-labels" aria-label="Oblasti služeb">
-        {serviceList.map((service) => {
-          const isActive = service.path === currentPath
-          return (
-            <a
-              key={service.path}
-              href={toHashHref(service.path)}
-              className={isActive ? 'active' : ''}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={(event) => navigateTo(event, service.path)}
+      <div className="brand-logo-bar">
+        <a
+          className={`brand-logo ${isScrolled ? 'is-scrolled' : ''}`}
+          href={toHashHref(isScrolled ? currentPath : '/')}
+          onClick={handleBrandClick}
+          aria-label={isScrolled ? 'Zpět nahoru' : 'PWE-IN.CZ'}
+          title={isScrolled ? 'Zpět nahoru' : 'PWE-IN.CZ'}
+        >
+          <svg
+            className="brand-logo-svg"
+            viewBox="0 0 220 52"
+            role="img"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <polygon
+              points="18,3 202,3 217,26 202,49 18,49 3,26"
+              fill="rgba(255, 253, 248, 0.94)"
+              stroke="#dfb200"
+              strokeWidth="1.75"
+              strokeLinejoin="miter"
+            />
+            <text
+              className="brand-logo-text"
+              x="110"
+              y="26"
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="#5b4c05"
+              fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+              fontSize="15.5"
+              fontWeight="800"
+              letterSpacing="0.14em"
             >
-              {service.navLabel}
+              PWE-IN.CZ
+            </text>
+            <g
+              className="brand-logo-arrow"
+              fill="none"
+              stroke="#5b4c05"
+              strokeWidth="2.5"
+              strokeLinecap="square"
+              strokeLinejoin="miter"
+            >
+              <line x1="110" y1="36" x2="110" y2="17" />
+              <polyline points="101,25 110,16 119,25" />
+            </g>
+          </svg>
+        </a>
+      </div>
+
+      <div className="top-utility-bar" aria-label="Klientský servis">
+        <div className="top-utility-info">
+          <span className="top-utility-label">Klientský servis</span>
+          <span className="top-utility-hours">Provozní doba: 7:00 – 16:00</span>
+        </div>
+
+        <div className="top-utility-center-spacer" aria-hidden="true" />
+
+        <div className="top-utility-right">
+          <a
+            className={`top-about-link ${currentPath === '/o-nas' ? 'active' : ''}`}
+            href={toHashHref('/o-nas')}
+            aria-current={currentPath === '/o-nas' ? 'page' : undefined}
+            onClick={(event) => navigateTo(event, '/o-nas')}
+          >
+            <span>O nás</span>
+            <span className="top-about-arrow" aria-hidden="true">→</span>
+          </a>
+
+          <div className="top-utility-actions">
+            <a
+              className="utility-icon-link"
+              href="mailto:info@pwe-in.cz"
+              aria-label="E-mail: info@pwe-in.cz"
+              title="E-mail: info@pwe-in.cz"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" />
+                <polyline points="3,6 12,13 21,6" />
+              </svg>
             </a>
-          )
-        })}
-      </nav>
-      <div className="route-view" key={currentPath}>
-        <section className={`hero ${activeService.infoItems ? 'hero-with-info' : ''}`} id="top">
-          <div className="hero-content">
-            <span className="eyebrow"><span className="eyebrow-dot" /> {activeService.eyebrow}</span>
-            <h1>{activeService.titleStart}<em>{activeService.titleAccent}</em></h1>
-            <p className="hero-copy">{activeService.copy}</p>
+            <a
+              className="utility-icon-link"
+              href="tel:+420725555333"
+              aria-label="Infolinka: +420 725 555 333"
+              title="Infolinka: +420 725 555 333"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+                <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1C10.7 20 4 13.3 4 5a1 1 0 0 1 1-1Z" />
+              </svg>
+            </a>
           </div>
+        </div>
+      </div>
 
-          <div className="hero-visual">
-            <div className={`image-frame ${isTransitioning ? `is-transitioning ${transitionDirection}` : ''}`}>
-              <div className="carousel-yellow-detail" />
-              <button className="carousel-arrow carousel-arrow-left" type="button" onClick={showPreviousImage} aria-label="Předchozí obrázek">
-                ‹
-              </button>
-              <img
-                className="carousel-image"
-                src={images[currentImage]}
-                alt={`${activeService.imageAltPrefix} ${currentImage + 1}`}
-              />
-              <button className="carousel-arrow carousel-arrow-right" type="button" onClick={showNextImage} aria-label="Další obrázek">
-                ›
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {activeService.infoItems && (
-          <section className="panel-story-section" aria-labelledby="panel-story-heading">
-            {activeService.infoHeader && (
-              <header className="section-divider-header">
-                <span className="eyebrow">
-                  <span className="eyebrow-dot" /> {activeService.infoHeader.eyebrow}
-                </span>
-                <h2 id="panel-story-heading">{activeService.infoHeader.title}</h2>
-              </header>
-            )}
-
-            <div className="panel-story-list">
-              {activeService.infoItems.map((item, index) => (
-                <article
-                  className={`panel-story-row ${item.imageSide === 'left' ? 'image-left' : 'image-right'}`}
-                  key={index}
+      {activeService.type !== 'about' && (
+        <header className="site-header">
+          <nav className="hero-top-labels" aria-label="Oblasti služeb">
+            {serviceTabs.map((service) => {
+              const isActive = service.path === currentPath
+              return (
+                <a
+                  key={service.path}
+                  href={toHashHref(service.path)}
+                  className={isActive ? 'active' : ''}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={(event) => navigateTo(event, service.path)}
                 >
-                  <div className="panel-story-text" lang={activeService.infoLang}>
-                    <span className="panel-info-accent" aria-hidden="true" />
-                    <p>{item.content}</p>
-                  </div>
-                  <div className="panel-story-media">
-                    <img src={item.image} alt={item.imageAlt} />
-                  </div>
-                </article>
-              ))}
+                  {service.navLabel}
+                </a>
+              )
+            })}
+          </nav>
+        </header>
+      )}
+
+      <div className="route-view" key={currentPath}>
+        {activeService.type === 'about' ? (
+          <article className="about-page" lang="cs">
+            <header className="about-header">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> O nás
+              </span>
+              <h1>Od projektu po <em>dlouhodobý servis.</em></h1>
+            </header>
+
+            <div className="about-prose">
+              <p>
+                Jsme parta profesionálu s{' '}
+                <strong>veškerými oprávněními pro instalaci fotovoltaických systémů</strong>, kteří
+                vědí, co dělají a jaký směr je potřeba udávat.{' '}
+                <strong>Nedbáme na kvantitu, ale na kvalitu</strong>, a proto jsou naše sloty pro
+                instalaci omezené. Problematiku na energetickém trhu a nárust{' '}
+                <strong>obnovitelných zdrojů</strong> sledujeme již třetím rokem.
+              </p>
+              <p>
+                Tato problematika nás dovedla k otevření nové divize, kde se specializujeme na{' '}
+                <strong>integraci fotovoltaických systémů s chytrou domácností</strong>, na{' '}
+                <strong>vývoji softwarových řešeních</strong> pro co nejefektivnější využití
+                vyrobené elektřiny nebo využití <strong>větrných elektráren na území ČR</strong>.
+              </p>
             </div>
-          </section>
+
+            <div className="about-gallery" aria-label="Fotovoltaika a větrná energie">
+              <figure className="about-figure">
+                <img
+                  src={assetUrl('about-solar.jpg')}
+                  alt="Tým profesionálů při kontrole fotovoltaických panelů na střeše"
+                />
+              </figure>
+              <figure className="about-figure">
+                <img
+                  src={assetUrl('about-wind.jpg')}
+                  alt="Chytrá domácnost s fotovoltaickými panely a větrnými elektrárnami"
+                />
+              </figure>
+            </div>
+
+            <aside className="about-activity" aria-labelledby="about-activity-heading">
+              <h2 id="about-activity-heading">Činnost</h2>
+              <p>
+                Společnost <strong>On Solar energy s.r.o.</strong> zajišťuje služby v oblasti
+                projektování a výstavby fotovoltaických a větrných systémů.
+              </p>
+            </aside>
+          </article>
+        ) : (
+          <>
+            <section className={`hero ${activeService.infoItems ? 'hero-with-info' : ''}`} id="top">
+              <div className="hero-content">
+                <span className="eyebrow"><span className="eyebrow-dot" /> {activeService.eyebrow}</span>
+                <h1>{activeService.titleStart}<em>{activeService.titleAccent}</em></h1>
+                <p className="hero-copy">{activeService.copy}</p>
+              </div>
+
+              <div className="hero-visual">
+                <div className={`image-frame ${isTransitioning ? `is-transitioning ${transitionDirection}` : ''}`}>
+                  <div className="carousel-yellow-detail" />
+                  <button className="carousel-arrow carousel-arrow-left" type="button" onClick={showPreviousImage} aria-label="Předchozí obrázek">
+                    ‹
+                  </button>
+                  <img
+                    className="carousel-image"
+                    src={images[currentImage]}
+                    alt={`${activeService.imageAltPrefix} ${currentImage + 1}`}
+                  />
+                  <button className="carousel-arrow carousel-arrow-right" type="button" onClick={showNextImage} aria-label="Další obrázek">
+                    ›
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {activeService.infoItems && (
+              <section className="panel-story-section" aria-labelledby="panel-story-heading">
+                {activeService.infoHeader && (
+                  <header className="section-divider-header">
+                    <span className="eyebrow">
+                      <span className="eyebrow-dot" /> {activeService.infoHeader.eyebrow}
+                    </span>
+                    <h2 id="panel-story-heading">{activeService.infoHeader.title}</h2>
+                  </header>
+                )}
+
+                <div className="panel-story-list">
+                  {activeService.infoItems.map((item, index) => (
+                    <article
+                      className={`panel-story-row ${item.imageSide === 'left' ? 'image-left' : 'image-right'}`}
+                      key={index}
+                    >
+                      <div className="panel-story-text" lang={activeService.infoLang}>
+                        <span className="panel-info-accent" aria-hidden="true" />
+                        <p>{item.content}</p>
+                      </div>
+                      <div className="panel-story-media">
+                        <img src={item.image} alt={item.imageAlt} />
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
       </div>
+
+      <footer className="site-footer" aria-labelledby="contact-heading">
+        <div className="footer-brand">
+          <span className="eyebrow">
+            <span className="eyebrow-dot" /> SÍDLO SPOLEČNOSTI
+          </span>
+          <h2 id="contact-heading">Power Energy Innovations s.r.o.</h2>
+        </div>
+
+        <address className="footer-address">
+          <span className="footer-city">PRAHA</span>
+          <p>
+            Na příkopě 1047/17,
+            <br />
+            Staré Město, 110 00 Praha
+          </p>
+          <a
+            className="footer-map-link"
+            href="https://www.google.com/maps/search/?api=1&query=Na+p%C5%99%C3%ADkop%C4%9B+1047%2F17%2C+Star%C3%A9+M%C4%9Bsto%2C+110+00+Praha"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Navigovat v GOOGLE <span aria-hidden="true">↗</span>
+          </a>
+        </address>
+      </footer>
     </main>
   )
 }
