@@ -262,11 +262,17 @@ function App() {
             aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
           >
+            <defs>
+              <linearGradient id="brand-lime-turquoise" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#84cc16" />
+                <stop offset="100%" stopColor="#06b6d4" />
+              </linearGradient>
+            </defs>
             <polygon
               points="18,3 202,3 217,26 202,49 18,49 3,26"
-              fill="rgba(255, 253, 248, 0.94)"
-              stroke="#dfb200"
-              strokeWidth="1.75"
+              fill="rgba(246, 253, 251, 0.94)"
+              stroke="url(#brand-lime-turquoise)"
+              strokeWidth="1.9"
               strokeLinejoin="miter"
             />
             <text
@@ -275,7 +281,7 @@ function App() {
               y="26"
               textAnchor="middle"
               dominantBaseline="central"
-              fill="#5b4c05"
+              fill="#115e59"
               fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
               fontSize="15.5"
               fontWeight="800"
@@ -286,7 +292,7 @@ function App() {
             <g
               className="brand-logo-arrow"
               fill="none"
-              stroke="#5b4c05"
+              stroke="#115e59"
               strokeWidth="2.5"
               strokeLinecap="square"
               strokeLinejoin="miter"
